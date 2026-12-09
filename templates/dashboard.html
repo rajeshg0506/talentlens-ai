@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | TalentLens AI{% endblock %}
+{% block page_title %}Recruiter Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-medium">Total Jobs Posted</div>
+        <div class="fs-3 fw-bold mt-1">{{ stats.total_jobs }}</div>
+      </div>
+      <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+        <i class="bi bi-briefcase-fill"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-medium">Total Resumes Uploaded</div>
+        <div class="fs-3 fw-bold mt-1">{{ stats.total_resumes }}</div>
+      </div>
+      <div class="stat-icon bg-info bg-opacity-10 text-info">
+        <i class="bi bi-file-earmark-person-fill"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-medium">Candidates Screened</div>
+        <div class="fs-3 fw-bold mt-1">{{ stats.total_screened }}</div>
+      </div>
+      <div class="stat-icon" style="background: rgba(124, 58, 237, 0.12); color: #7c3aed;">
+        <i class="bi bi-people-fill"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-medium">Average Match Score</div>
+        <div class="fs-3 fw-bold mt-1">{{ stats.avg_score }}%</div>
+      </div>
+      <div class="stat-icon bg-success bg-opacity-10 text-success">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="panel-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Candidates by Application Status</h2>
+        <span class="badge bg-light text-secondary border">Pipeline</span>
+      </div>
+      <div style="height: 260px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="panel-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Match Score Distribution</h2>
+        <span class="badge bg-light text-secondary border">TF-IDF + Weighted Criteria</span>
+      </div>
+      <div style="height: 260px;">
+        <canvas id="scoreDistributionChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Candidates & Recent Activity -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Top-Ranked Candidates</h2>
+        <a href="{{ url_for('candidates.screening_results') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      {% if top_candidates %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Candidate</th>
+                <th>Role</th>
+                <th>Match</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in top_candidates %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('candidates.candidate_profile', application_id=c.application_id) }}" class="fw-semibold text-decoration-none">
+                      {{ c.candidate_name or 'Name Not Specified' }}
+                    </a>
+                    <div class="small text-muted">{{ c.email or 'Email not extracted' }}</div>
+                  </td>
+                  <td class="small">{{ c.job_title }}</td>
+                  <td>
+                    <span class="score-pill {% if c.final_score >= 75 %}score-high{% elif c.final_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                      {{ "%.1f"|format(c.final_score) }}%
+                    </span>
+                  </td>
+                  <td><span class="badge bg-secondary-subtle text-dark">{{ c.application_status }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+          No candidates screened yet. <a href="{{ url_for('jobs.create_job') }}">Create a job</a> and upload resumes to start.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Screening Activity</h2>
+        <a href="{{ url_for('candidates.upload_page') }}" class="btn btn-sm btn-gradient">Upload</a>
+      </div>
+      {% if recent_activity %}
+        <div class="list-group list-group-flush">
+          {% for act in recent_activity %}
+            <a href="{{ url_for('candidates.candidate_profile', application_id=act.application_id) }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+              <div class="me-2">
+                <div class="fw-semibold small">{{ act.candidate_name or 'Name Not Specified' }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ act.job_title }} &bull; {{ act.application_status }}</div>
+              </div>
+              <div class="text-end">
+                <div class="fw-bold small text-primary">{{ "%.1f"|format(act.final_score) }}%</div>
+                <div class="text-muted" style="font-size:0.72rem;">{{ act.screened_at.strftime('%b %d, %H:%M') if act.screened_at else '' }}</div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center py-4 text-muted small">No recent screening activity.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.DASHBOARD_DATA = {
+    statusCounts: {{ status_counts | tojson }},
+    scoreBuckets: {{ score_buckets | tojson }}
+  };
+</script>
+{% endblock %}

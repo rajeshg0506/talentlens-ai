@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Job' if is_edit else 'Create Job' }} | TalentLens AI{% endblock %}
+{% block page_title %}{{ 'Edit Job Opening' if is_edit else 'Create New Job Opening' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="panel-card p-4 p-md-5">
+      <form method="POST" action="{{ url_for('jobs.edit_job', job_id=job.job_id) if is_edit else url_for('jobs.create_job') }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Job Title *</label>
+            <input type="text" name="job_title" class="form-control" value="{{ job.get('job_title', '') }}" placeholder="e.g. Machine Learning Engineer" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Company Name *</label>
+            <input type="text" name="company_name" class="form-control" value="{{ job.get('company_name', '') }}" placeholder="e.g. Acme Tech Solutions" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Job Location</label>
+            <input type="text" name="location" class="form-control" value="{{ job.get('location') or '' }}" placeholder="e.g. Bengaluru / Hybrid / Remote">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Employment Type *</label>
+            {% set emp_type = job.get('employment_type', 'Full-time') %}
+            <select name="employment_type" class="form-select">
+              {% for opt in ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote'] %}
+                <option value="{{ opt }}" {% if emp_type == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Minimum Experience (Years)</label>
+            <input type="number" step="0.5" min="0" max="40" name="min_experience" class="form-control" value="{{ job.get('min_experience') if job.get('min_experience') is not none else '' }}" placeholder="e.g. 2">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Maximum Experience (Years)</label>
+            <input type="number" step="0.5" min="0" max="50" name="max_experience" class="form-control" value="{{ job.get('max_experience') if job.get('max_experience') is not none else '' }}" placeholder="e.g. 5">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Required Education</label>
+            {% set req_edu = job.get('required_education') or '' %}
+            <select name="required_education" class="form-select">
+              <option value="" {% if not req_edu %}selected{% endif %}>Any / Not Specified</option>
+              {% for edu_opt in ["High School", "Diploma / Associate", "Bachelor's Degree", "Master's Degree", "PhD / Doctorate"] %}
+                <option value="{{ edu_opt }}" {% if req_edu == edu_opt %}selected{% endif %}>{{ edu_opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Required Skills * <span class="text-muted fw-normal">(comma-separated)</span></label>
+            <input type="text" name="required_skills" class="form-control" value="{{ job.get('required_skills', '') }}" placeholder="e.g. Python, Flask, SQL, MySQL, Scikit-learn, NLP, Pandas" required>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Preferred Skills <span class="text-muted fw-normal">(comma-separated, optional)</span></label>
+            <input type="text" name="preferred_skills" class="form-control" value="{{ job.get('preferred_skills', '') or '' }}" placeholder="e.g. Docker, AWS, TensorFlow, Git">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Job Description *</label>
+            <textarea name="job_description" rows="7" class="form-control" placeholder="Paste the full job description, responsibilities, and qualifications..." required minlength="20">{{ job.get('job_description', '') }}</textarea>
+          </div>
+
+          <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('jobs.list_jobs') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-gradient px-4">
+              <i class="bi bi-check2-circle me-1"></i> {{ 'Save & Re-Score Candidates' if is_edit else 'Create Job Opening' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+# AI Resume Screening and Candidate Ranking System
+
+An end-to-end **Machine Learning, Natural Language Processing (NLP), and Full-Stack Flask + MySQL** web application that helps HR recruiters screen multiple resumes (PDF and DOCX) against job descriptions, extract candidate information, calculate transparent matching scores, rank and compare candidates, track hiring pipeline statuses, and export CSV/PDF screening reports.
+
+> **Human-in-the-Loop Guarantee:** This system provides ML-assisted matching indicators only. It never automatically rejects candidates, never uses protected personal attributes (name, email, phone, photo, age, gender, religion, caste, or nationality) in scoring, and leaves all final hiring decisions to human recruiters.
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3, Flask, Werkzeug
+- **Database:** MySQL 8.0 (`PyMySQL` with parameterized SQL queries)
+- **Machine Learning & NLP:** Scikit-learn (`TfidfVectorizer`, `cosine_similarity`), NLTK (with deterministic fallback), Pandas, NumPy, rule-based skill extraction
+- **Resume Parsing:** PyMuPDF (`fitz`) for PDF, `python-docx` for DOCX
+- **Frontend:** HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js
+- **Reporting & Testing:** ReportLab (PDF), Python CSV, Pytest
+
+---
+
+## Project Structure
+
+```
+ai_resume_screening/
+├── app.py
+├── config.py
+├── requirements.txt
+├── .env.example
+├── README.md
+├── database/
+│   ├── db_connection.py
+│   └── schema.sql
+├── models/
+│   └── matching_engine.py
+├── services/
+│   ├── resume_parser.py
+│   ├── text_preprocessing.py
+│   ├── skill_extractor.py
+│   ├── resume_matcher.py
+│   ├── screening_service.py
+│   └── report_generator.py
+├── routes/
+│   ├── auth_routes.py
+│   ├── job_routes.py
+│   ├── candidate_routes.py
+│   └── report_routes.py
+├── templates/
+│   ├── base.html
+│   ├── error.html
+│   ├── login.html
+│   ├── register.html
+│   ├── dashboard.html
+│   ├── jobs.html
+│   ├── create_job.html
+│   ├── job_detail.html
+│   ├── upload_resume.html
+│   ├── results.html
+│   ├── candidate_profile.html
+│   ├── comparison.html
+│   ├── reports.html
+│   └── settings.html
+├── static/
+│   ├── css/style.css
+│   └── js/dashboard.js
+├── sample_data/
+│   ├── generate_samples.py
+│   ├── sample_job_description.txt
+│   └── (generated sample PDF/DOCX resumes)
+├── uploads/
+└── tests/
+    ├── test_resume_parser.py
+    ├── test_skill_extractor.py
+    ├── test_resume_matcher.py
+    └── test_app_e2e.py
+```
+
+---
+
+## How the Machine Learning & NLP Pipeline Works
+
+1. **Text Extraction & Validation (`services/resume_parser.py`)**
+   - Uploaded files are verified by extension (`.pdf`, `.docx`), file size limit, and actual binary magic bytes/internal structure (`%PDF-` + PyMuPDF parse for PDF; `PK` ZIP + `word/document.xml` for DOCX).
+   - SHA-256 hashing prevents duplicate uploads for the same job.
+   - Extracts candidate name, email, phone, technical skills, education, work experience (explicit years and merged employment date intervals), previous companies, certifications, and projects—without ever inventing missing fields.
+
+2. **Bias-Free Text Preprocessing (`services/text_preprocessing.py`)**
+   - Strips personal identifiers (emails, phone numbers, URLs, candidate name tokens) prior to vectorization.
+   - Normalizes technical tokens (`C++` → `cpp`, `C#` → `csharp`, `.NET` → `dotnet`, `Scikit-learn` → `scikitlearn`), lowercases, removes noise punctuation, tokenizes, removes English stopwords, and applies lemmatization.
+
+3. **Skill Extraction (`services/skill_extractor.py`)**
+   - Uses a configurable dictionary with boundary-safe regex matching and alias resolution (e.g., `sklearn` → `Scikit-learn`, `natural language processing` → `NLP`, `postgres` → `PostgreSQL`), ensuring `Java` does not falsely match `JavaScript` and `C` does not falsely match `CSS`.
+
+4. **TF-IDF Vectorization & Cosine Similarity (`models/matching_engine.py`)**
+   - Converts the job description (plus job title and target skills) and all candidate resumes for that job into unigram + bigram TF-IDF vectors (`TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)`).
+   - Computes `cosine_similarity` between the job vector and each resume vector, scaled to `0–100`.
+
+5. **Transparent Weighted Scoring (`services/resume_matcher.py`)**
+   - Default configurable weights:
+     - **Resume & JD Similarity:** `40%`
+     - **Required Skills Matching:** `35%`
+     - **Experience Matching:** `15%`
+     - **Education Matching:** `10%`
+   - **Unavailable Criterion Handling:** If a criterion (such as experience or education) is missing from the resume or unspecified in the job, it is marked as **Unavailable** rather than treated as `0`. The remaining available weights are normalized so candidates are never unfairly penalized for missing resume sections, and unavailable criteria are clearly flagged in the UI and reports.
+
+---
+
+## Installation & Setup
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/rajeshg0506/talentlens-ai.git
+cd talentlens-ai
+```
+
+### 2. Create and Activate Virtual Environment
+
+**Windows (PowerShell):**
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**macOS / Linux:**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+
+Copy `.env.example` to `.env` and set your MySQL credentials and Flask `SECRET_KEY`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env`:
+```env
+FLASK_APP=app.py
+FLASK_ENV=development
+SECRET_KEY=your-strong-random-secret-key
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=your_mysql_password
+MYSQL_DATABASE=ai_resume_screening
+```
+
+### 4. Initialize the MySQL Database
+
+**Option A — Using MySQL Workbench / CLI:**
+Run [database/schema.sql](database/schema.sql) in MySQL Workbench or the MySQL client.
+
+**Option B — Using Python:**
+```powershell
+.\venv\Scripts\python.exe -c "from database.db_connection import init_database; init_database(); print('Database initialized!')"
+```
+
+### 5. Generate Sample Resumes (Optional)
+
+```powershell
+.\venv\Scripts\python.exe sample_data\generate_samples.py
+```
+
+This creates sample PDF and DOCX resumes inside `sample_data/` to test alongside `sample_data/sample_job_description.txt`.
+
+---
+
+## Running the Application
+
+```powershell
+.\venv\Scripts\python.exe app.py
+```
+
+Open your browser to `http://127.0.0.1:5000`, register a recruiter account, create a job opening, upload resumes, and explore rankings, candidate profiles, side-by-side comparison, status updates, and CSV/PDF reports.
+
+---
+
+## Running Tests
+
+Run unit tests (offline, no DB required) and E2E integration tests (runs when MySQL is reachable with credentials in `.env`):
+
+```powershell
+.\venv\Scripts\pytest.exe -v
+```

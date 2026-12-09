@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Screening Reports | TalentLens AI{% endblock %}
+{% block page_title %}Screening Reports{% endblock %}
+
+{% block content %}
+<div class="panel-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <form method="GET" action="{{ url_for('reports.reports_page') }}" class="flex-grow-1" style="max-width: 440px;">
+      <label class="form-label small fw-semibold">Select Job Opening for Report</label>
+      <select name="job_id" class="form-select" onchange="this.form.submit()">
+        {% for j in jobs %}
+          <option value="{{ j.job_id }}" {% if selected_job and j.job_id == selected_job.job_id %}selected{% endif %}>
+            {{ j.job_title }} ({{ j.company_name }}) — {{ j.total_screened }} candidate(s)
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+
+    {% if selected_job %}
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('reports.download_csv', job_id=selected_job.job_id) }}" class="btn btn-outline-success">
+          <i class="bi bi-filetype-csv me-1"></i> Download CSV
+        </a>
+        <a href="{{ url_for('reports.download_pdf', job_id=selected_job.job_id) }}" class="btn btn-gradient">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if selected_job %}
+  <div class="panel-card p-4 mb-4">
+    <div class="row g-3 small">
+      <div class="col-md-4">
+        <span class="text-muted d-block">Job Opening</span>
+        <strong>{{ selected_job.job_title }} — {{ selected_job.company_name }}</strong>
+      </div>
+      <div class="col-md-3">
+        <span class="text-muted d-block">Location / Type</span>
+        <strong>{{ selected_job.location or 'Not specified' }} &bull; {{ selected_job.employment_type }}</strong>
+      </div>
+      <div class="col-md-2">
+        <span class="text-muted d-block">Resumes Processed</span>
+        <strong>{{ ranked_candidates|length }}</strong>
+      </div>
+      <div class="col-md-3">
+        <span class="text-muted d-block">Required Skills</span>
+        <strong>{{ selected_job.required_skills }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr>
+            <th>Rank</th>
+            <th>Candidate</th>
+            <th>Final Score</th>
+            <th>Similarity</th>
+            <th>Skills</th>
+            <th>Exp (Yrs)</th>
+            <th>Matched Skills</th>
+            <th>Missing Skills</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in ranked_candidates %}
+            <tr>
+              <td><span class="badge bg-dark">#{{ c.rank }}</span></td>
+              <td>
+                <div class="fw-semibold">{{ c.candidate_name or 'Not specified' }}</div>
+                <div class="small text-muted">{{ c.email or 'No email' }}</div>
+              </td>
+              <td><strong>{{ "%.2f"|format(c.final_score) }}%</strong></td>
+              <td>{{ "%.1f"|format(c.similarity_score) ~ '%' if c.similarity_score is not none else 'N/A' }}</td>
+              <td>{{ "%.1f"|format(c.skill_score) ~ '%' if c.skill_score is not none else 'N/A' }}</td>
+              <td>{{ "%.1f"|format(c.experience) if c.experience is not none else 'N/A' }}</td>
+              <td class="small">{{ c.matched_skills_list|join(', ') or 'None' }}</td>
+              <td class="small text-danger">{{ c.missing_skills_list|join(', ') or 'None' }}</td>
+              <td><span class="badge bg-secondary-subtle text-dark">{{ c.application_status }}</span></td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="9" class="text-center py-4 text-muted">No candidates screened yet for this job.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="panel-card p-5 text-center text-muted">
+    Create a job opening and screen resumes to generate downloadable CSV and PDF reports.
+  </div>
+{% endif %}
+{% endblock %}

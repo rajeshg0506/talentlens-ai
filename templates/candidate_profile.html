@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}{{ app_data.candidate_name or 'Candidate Profile' }} | TalentLens AI{% endblock %}
+{% block page_title %}Candidate Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <a href="{{ url_for('candidates.screening_results', job_id=app_data.job_id) }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i> Back to Screening Results
+    </a>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('candidates.delete_candidate', application_id=app_data.application_id) }}" onsubmit="return confirm('Permanently delete this candidate application record?');">
+      <button type="submit" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-trash me-1"></i> Delete Candidate Record
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Candidate Info + Resume Text -->
+  <div class="col-lg-8">
+    <div class="panel-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+          <h2 class="h4 fw-bold mb-1">{{ app_data.candidate_name or 'Candidate Name Not Specified' }}</h2>
+          <div class="text-muted small">
+            Applied for <strong>{{ app_data.job_title }}</strong> at {{ app_data.company_name }}
+            &bull; File: {{ app_data.original_filename or app_data.resume_filename }}
+          </div>
+        </div>
+        <span class="score-pill fs-5 {% if app_data.final_score >= 75 %}score-high{% elif app_data.final_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+          {{ "%.1f"|format(app_data.final_score) }}% Match
+        </span>
+      </div>
+
+      <div class="row g-3 border-top pt-3 small">
+        <div class="col-sm-6">
+          <span class="text-muted d-block">Email</span>
+          <strong>{{ app_data.email or 'Not extracted' }}</strong>
+        </div>
+        <div class="col-sm-6">
+          <span class="text-muted d-block">Phone</span>
+          <strong>{{ app_data.phone or 'Not extracted' }}</strong>
+        </div>
+        <div class="col-sm-6">
+          <span class="text-muted d-block">Extracted Experience</span>
+          <strong>{{ "%.1f"|format(app_data.experience) ~ ' years' if app_data.experience is not none else 'Unavailable in resume' }}</strong>
+        </div>
+        <div class="col-sm-6">
+          <span class="text-muted d-block">Extracted Education</span>
+          <strong>{{ app_data.education or 'Unavailable in resume' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skills Breakdown -->
+    <div class="panel-card p-4 mb-4">
+      <h3 class="h6 fw-bold mb-3">Skills Analysis</h3>
+      <div class="mb-3">
+        <div class="small fw-semibold text-success mb-1">Required Skills Matched ({{ app_data.matched_skills_list|length }})</div>
+        {% for s in app_data.matched_skills_list %}
+          <span class="skill-badge skill-matched">{{ s }}</span>
+        {% else %}
+          <span class="text-muted small">None matched</span>
+        {% endfor %}
+      </div>
+      <div class="mb-3">
+        <div class="small fw-semibold text-danger mb-1">Missing Required Skills ({{ app_data.missing_skills_list|length }})</div>
+        {% for s in app_data.missing_skills_list %}
+          <span class="skill-badge skill-missing">{{ s }}</span>
+        {% else %}
+          <span class="text-success small">All required skills present</span>
+        {% endfor %}
+      </div>
+      <div class="mb-3">
+        <div class="small fw-semibold text-primary mb-1">Preferred Skills Matched ({{ app_data.preferred_matched_list|length }})</div>
+        {% for s in app_data.preferred_matched_list %}
+          <span class="skill-badge skill-preferred">{{ s }}</span>
+        {% else %}
+          <span class="text-muted small">None matched</span>
+        {% endfor %}
+      </div>
+      <div>
+        <div class="small fw-semibold text-secondary mb-1">All Extracted Technical Skills ({{ app_data.extracted_skills_list|length }})</div>
+        {% for s in app_data.extracted_skills_list %}
+          <span class="skill-badge skill-neutral">{{ s }}</span>
+        {% else %}
+          <span class="text-muted small">No skills from dictionary detected</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Companies, Certifications, Projects -->
+    <div class="panel-card p-4 mb-4">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <h3 class="h6 fw-bold mb-2">Previous Companies</h3>
+          {% if app_data.previous_companies_list %}
+            <ul class="small ps-3 mb-0">
+              {% for item in app_data.previous_companies_list %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Not extracted</p>
+          {% endif %}
+        </div>
+        <div class="col-md-4">
+          <h3 class="h6 fw-bold mb-2">Certifications</h3>
+          {% if app_data.certifications_list %}
+            <ul class="small ps-3 mb-0">
+              {% for item in app_data.certifications_list %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Not extracted</p>
+          {% endif %}
+        </div>
+        <div class="col-md-4">
+          <h3 class="h6 fw-bold mb-2">Projects</h3>
+          {% if app_data.projects_list %}
+            <ul class="small ps-3 mb-0">
+              {% for item in app_data.projects_list %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Not extracted</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw Extracted Resume Text -->
+    <div class="panel-card p-4">
+      <h3 class="h6 fw-bold mb-3">Extracted Resume Text</h3>
+      <div class="resume-text-box">{{ app_data.resume_text }}</div>
+    </div>
+  </div>
+
+  <!-- Right Column: Component Scores + Status Management -->
+  <div class="col-lg-4">
+    <div class="panel-card p-4 mb-4">
+      <h3 class="h6 fw-bold mb-3">ML Score Breakdown</h3>
+
+      {% if app_data.unavailable_criteria_list %}
+        <div class="alert alert-warning py-2 small">
+          <strong>Unavailable Criteria:</strong> {{ app_data.unavailable_criteria_list|join(', ') }}.
+          These were not assumed to be zero; remaining criteria weights were normalized.
+        </div>
+      {% endif %}
+
+      {% set components = [
+        ('TF-IDF Cosine Similarity', app_data.similarity_score, 'bg-primary'),
+        ('Required Skills Match', app_data.skill_score, 'bg-success'),
+        ('Experience Match', app_data.experience_score, 'bg-info'),
+        ('Education Match', app_data.education_score, 'bg-secondary')
+      ] %}
+
+      {% for label, val, bar_cls in components %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ label }}</span>
+            <strong>{{ "%.1f"|format(val) ~ '%' if val is not none else 'Unavailable' }}</strong>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar {{ bar_cls }}" style="width: {{ val if val is not none else 0 }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+
+      <div class="small text-muted border-top pt-3 mt-3">
+        <i class="bi bi-info-circle me-1"></i>
+        ML-assisted match score is a decision aid, not a prediction of job performance.
+      </div>
+    </div>
+
+    <div class="panel-card p-4 mb-4">
+      <h3 class="h6 fw-bold mb-3">Update Application Status</h3>
+      <form method="POST" action="{{ url_for('candidates.update_status', application_id=app_data.application_id) }}">
+        <div class="mb-3">
+          <select name="status" class="form-select">
+            {% for st in statuses %}
+              <option value="{{ st }}" {% if app_data.application_status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-gradient w-100">Update Status</button>
+      </form>
+    </div>
+
+    <div class="panel-card p-4">
+      <h3 class="h6 fw-bold mb-3">Status History</h3>
+      {% if history %}
+        <ul class="list-group list-group-flush small">
+          {% for h in history %}
+            <li class="list-group-item px-0">
+              <div class="fw-semibold">
+                {{ h.old_status or 'Initial' }} &rarr; {{ h.new_status }}
+              </div>
+              <div class="text-muted" style="font-size:0.75rem;">
+                {{ h.changed_at.strftime('%Y-%m-%d %H:%M:%S') if h.changed_at else '' }}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-muted mb-0">No status changes logged yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

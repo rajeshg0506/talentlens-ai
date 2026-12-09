@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ job.job_title }} | TalentLens AI{% endblock %}
+{% block page_title %}Job Details{% endblock %}
+
+{% block content %}
+<div class="panel-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h4 fw-bold mb-0">{{ job.job_title }}</h2>
+        <span class="badge bg-primary-subtle text-primary">{{ job.employment_type }}</span>
+      </div>
+      <div class="text-muted">
+        <i class="bi bi-building me-1"></i>{{ job.company_name }}
+        &nbsp;&bull;&nbsp;
+        <i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Not specified' }}
+        &nbsp;&bull;&nbsp;
+        <i class="bi bi-clock-history me-1"></i>
+        Exp: {{ job.min_experience if job.min_experience is not none else 'Any' }}{% if job.max_experience is not none %}-{{ job.max_experience }}{% endif %} yrs
+        &nbsp;&bull;&nbsp;
+        <i class="bi bi-mortarboard me-1"></i>{{ job.required_education or 'Any education' }}
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('candidates.upload_page', job_id=job.job_id) }}" class="btn btn-gradient">
+        <i class="bi bi-cloud-arrow-up me-1"></i> Upload Resumes
+      </a>
+      <a href="{{ url_for('candidates.screening_results', job_id=job.job_id) }}" class="btn btn-outline-primary">
+        <i class="bi bi-bar-chart-steps me-1"></i> Screening Results
+      </a>
+      <a href="{{ url_for('reports.download_pdf', job_id=job.job_id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-file-earmark-pdf me-1"></i> PDF Report
+      </a>
+      <a href="{{ url_for('jobs.edit_job', job_id=job.job_id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-pencil me-1"></i> Edit
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="panel-card p-4 h-100">
+      <h3 class="h6 fw-bold mb-3">Job Description</h3>
+      <div class="text-secondary" style="white-space: pre-line;">{{ job.job_description }}</div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel-card p-4 mb-4">
+      <h3 class="h6 fw-bold mb-3">Skills Required</h3>
+      <div class="mb-3">
+        {% for skill in job.required_skills_list %}
+          <span class="skill-badge skill-neutral">{{ skill }}</span>
+        {% else %}
+          <span class="text-muted small">None specified</span>
+        {% endfor %}
+      </div>
+      <h3 class="h6 fw-bold mb-2">Preferred Skills</h3>
+      <div>
+        {% for skill in job.preferred_skills_list %}
+          <span class="skill-badge skill-preferred">{{ skill }}</span>
+        {% else %}
+          <span class="text-muted small">None specified</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel-card p-4">
+      <h3 class="h6 fw-bold mb-3">Screening Summary</h3>
+      <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">Candidates Screened</span>
+        <strong>{{ applications|length }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">Average Match Score</span>
+        <strong>{{ avg_score }}%</strong>
+      </div>
+      <div class="d-flex justify-content-between small">
+        <span class="text-muted">Shortlisted / Advanced</span>
+        <strong>{{ shortlisted_count }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="h6 fw-bold mb-0">Screened Candidates ({{ applications|length }})</h3>
+    {% if applications|length >= 2 %}
+      <a href="{{ url_for('candidates.compare_candidates', job_id=job.job_id) }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-layout-split me-1"></i> Compare Top Candidates
+      </a>
+    {% endif %}
+  </div>
+  {% if applications %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr>
+            <th>Rank</th>
+            <th>Candidate</th>
+            <th>Match Score</th>
+            <th>Matched Skills</th>
+            <th>Missing Skills</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in applications %}
+            <tr>
+              <td><span class="badge bg-dark">#{{ app.rank }}</span></td>
+              <td>
+                <div class="fw-semibold">{{ app.candidate_name or 'Name Not Specified' }}</div>
+                <div class="small text-muted">{{ app.email or 'Email unavailable' }}</div>
+              </td>
+              <td>
+                <span class="score-pill {% if app.final_score >= 75 %}score-high{% elif app.final_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                  {{ "%.1f"|format(app.final_score) }}%
+                </span>
+              </td>
+              <td>
+                {% for s in app.matched_skills_list[:4] %}
+                  <span class="skill-badge skill-matched">{{ s }}</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% for s in app.missing_skills_list[:3] %}
+                  <span class="skill-badge skill-missing">{{ s }}</span>
+                {% else %}
+                  <span class="small text-success">All required matched</span>
+                {% endfor %}
+              </td>
+              <td><span class="badge bg-secondary-subtle text-dark">{{ app.application_status }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('candidates.candidate_profile', application_id=app.application_id) }}" class="btn btn-sm btn-outline-primary">Profile</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4 text-muted">
+      No resumes uploaded for this job yet.
+      <a href="{{ url_for('candidates.upload_page', job_id=job.job_id) }}">Upload resumes now</a>.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

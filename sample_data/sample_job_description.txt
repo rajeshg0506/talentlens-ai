@@ -1,0 +1,16 @@
+Job Title: Python & Machine Learning Engineer
+Company: TalentLens Labs
+Location: Bengaluru / Hybrid
+Employment Type: Full-time
+Minimum Experience: 2.0 years
+Maximum Experience: 5.0 years
+Required Education: Bachelor's Degree
+
+Required Skills:
+Python, Flask, SQL, MySQL, Scikit-learn, NLP, Pandas, NumPy, Git
+
+Preferred Skills:
+Docker, AWS, TensorFlow, React
+
+Job Description:
+We are looking for a Python & Machine Learning Engineer to design and deploy intelligent NLP and document-matching web applications. You will build RESTful services in Flask backed by MySQL, preprocess unstructured text data using Python, Pandas, and NumPy, and train TF-IDF and Scikit-learn similarity models. Experience deploying containerized services with Docker on AWS and collaborating with Git is strongly valued.

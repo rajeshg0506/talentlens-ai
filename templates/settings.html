@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Settings | TalentLens AI{% endblock %}
+{% block page_title %}Account &amp; ML Scoring Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Configurable ML Weights -->
+  <div class="col-lg-7">
+    <div class="panel-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-1">ML Scoring Weights</h2>
+          <p class="small text-muted mb-0">Configure how the 4 evaluation criteria contribute to the final match score (must sum to 100%).</p>
+        </div>
+        <span id="weightTotalBadge" class="badge bg-success fs-6">Total: 100%</span>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.settings') }}">
+        <input type="hidden" name="action" value="weights">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Resume &amp; JD Similarity (%)</label>
+            <input type="number" step="1" min="0" max="100" name="similarity_weight" class="form-control weight-input" value="{{ weights.similarity }}" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Required Skills Matching (%)</label>
+            <input type="number" step="1" min="0" max="100" name="skill_weight" class="form-control weight-input" value="{{ weights.skills }}" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Experience Matching (%)</label>
+            <input type="number" step="1" min="0" max="100" name="experience_weight" class="form-control weight-input" value="{{ weights.experience }}" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Education Matching (%)</label>
+            <input type="number" step="1" min="0" max="100" name="education_weight" class="form-control weight-input" value="{{ weights.education }}" required>
+          </div>
+        </div>
+
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="rescore_all" value="1" id="rescoreAllCb" checked>
+          <label class="form-check-label small" for="rescoreAllCb">
+            Re-score all my existing candidate applications using these updated weights
+          </label>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-gradient">Save Scoring Weights</button>
+        </div>
+      </form>
+
+      <form method="POST" action="{{ url_for('auth.settings') }}" class="mt-2">
+        <input type="hidden" name="action" value="reset_weights">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">
+          Reset to Defaults ({{ default_weights.similarity|int }} / {{ default_weights.skills|int }} / {{ default_weights.experience|int }} / {{ default_weights.education|int }})
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile & Password -->
+  <div class="col-lg-5">
+    <div class="panel-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Recruiter Profile</h2>
+      <form method="POST" action="{{ url_for('auth.settings') }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input type="text" name="name" class="form-control" value="{{ recruiter.name }}" required minlength="2">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email Address</label>
+          <input type="email" class="form-control" value="{{ recruiter.email }}" disabled>
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Update Name</button>
+      </form>
+    </div>
+
+    <div class="panel-card p-4">
+      <h2 class="h6 fw-bold mb-3">Change Password</h2>
+      <form method="POST" action="{{ url_for('auth.settings') }}">
+        <input type="hidden" name="action" value="password">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">New Password</label>
+          <input type="password" name="new_password" class="form-control" required minlength="6">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Change Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
