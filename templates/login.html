@@ -52,6 +52,13 @@
       <span class="text-muted">New recruiter?</span>
       <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
     </div>
+
+    <div class="mt-3 p-3 rounded-3 bg-light border text-center">
+      <div class="small fw-semibold text-dark mb-1">Candidate Portal (No Login Required)</div>
+      <a href="{{ url_for('ats.home') }}" class="btn btn-sm btn-outline-primary w-100">
+        <i class="bi bi-file-earmark-check me-1"></i> Open Candidate ATS Resume Analyzer
+      </a>
+    </div>
   </div>
 </body>
 </html>

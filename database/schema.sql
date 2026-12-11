@@ -115,3 +115,24 @@ CREATE TABLE IF NOT EXISTS recruiter_settings (
         FOREIGN KEY (recruiter_id) REFERENCES recruiters(recruiter_id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. ATS Resume Analyses Table (Applicant / Recruiter ATS Reports)
+CREATE TABLE IF NOT EXISTS ats_analyses (
+    analysis_id INT AUTO_INCREMENT PRIMARY KEY,
+    recruiter_id INT NULL,
+    job_title VARCHAR(180) NOT NULL,
+    company_name VARCHAR(180) NULL,
+    job_description LONGTEXT NOT NULL,
+    extracted_jd_json LONGTEXT NOT NULL,
+    candidate_name VARCHAR(180) NULL,
+    candidate_email VARCHAR(191) NULL,
+    resume_filename VARCHAR(255) NULL,
+    ats_score DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+    component_scores_json LONGTEXT NOT NULL,
+    keyword_match_json LONGTEXT NOT NULL,
+    format_report_json LONGTEXT NOT NULL,
+    suggestions_json LONGTEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ats_created (created_at DESC),
+    INDEX idx_ats_recruiter (recruiter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

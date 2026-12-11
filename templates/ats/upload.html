@@ -1,0 +1,65 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}Upload Resume | ATS Analyzer{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="panel-card p-4 p-md-5">
+      <h1 class="h4 fw-bold mb-1">Step 3: Upload Your Resume</h1>
+      <p class="text-muted small mb-4">
+        Comparing against: <strong>{{ jd.job_title }}</strong>{% if jd.company_name %} ({{ jd.company_name }}){% endif %}
+        &bull; {{ jd.mandatory_keywords|length }} mandatory keyword(s), {{ jd.technical_skills|length }} technical skill(s)
+      </p>
+
+      <form method="POST" action="{{ url_for('ats.upload_resume') }}" enctype="multipart/form-data">
+        <div id="atsDropZone" class="drop-zone mb-3">
+          <i class="bi bi-file-earmark-arrow-up text-primary display-4 d-block mb-2"></i>
+          <h2 class="h5 fw-bold mb-1">Drag &amp; drop your resume here</h2>
+          <p class="text-muted small mb-2">or click to choose a file from your device</p>
+          <span class="badge bg-light text-secondary border">Supported: PDF, DOCX &bull; Max {{ max_mb }} MB</span>
+          <input id="atsResumeInput" type="file" name="resume" accept=".pdf,.docx" class="d-none" required>
+        </div>
+
+        <div id="atsSelectedFile" class="alert alert-info d-none small mb-3"></div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <a href="{{ url_for('ats.extracted_keywords') }}" class="btn btn-outline-secondary">Back to Keywords</a>
+          <button type="submit" class="btn btn-gradient px-4">
+            <i class="bi bi-cpu me-1"></i> Run ATS Analysis
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dropZone = document.getElementById("atsDropZone");
+  const fileInput = document.getElementById("atsResumeInput");
+  const selectedBox = document.getElementById("atsSelectedFile");
+
+  function showFileName(file) {
+    if (!file) return;
+    const kb = (file.size / 1024).toFixed(1);
+    selectedBox.textContent = `Selected file: ${file.name} (${kb} KB)`;
+    selectedBox.classList.remove("d-none");
+  }
+
+  dropZone.addEventListener("click", () => fileInput.click());
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      showFileName(e.dataTransfer.files[0]);
+    }
+  });
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) showFileName(fileInput.files[0]);
+  });
+</script>
+{% endblock %}

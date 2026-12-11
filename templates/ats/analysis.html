@@ -1,0 +1,113 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}ATS Keyword &amp; Scoring Analysis | TalentLens AI{% endblock %}
+
+{% block content %}
+{% set jd = analysis.analyzed_jd %}
+{% set resume = analysis.resume_details %}
+{% set kw = analysis.keyword_match %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Detailed ATS Matching Analysis</h1>
+    <p class="text-muted small mb-0">
+      Role: <strong>{{ jd.job_title }}</strong> &bull;
+      Resume: <strong>{{ resume.candidate_name or resume.original_filename or 'Uploaded Resume' }}</strong>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('ats.results_dashboard') }}" class="btn btn-gradient btn-sm">Results Dashboard</a>
+    <a href="{{ url_for('ats.improvement_suggestions') }}" class="btn btn-outline-primary btn-sm">Improvement Suggestions</a>
+  </div>
+</div>
+
+<!-- Semantic Engine & Formula Explanation -->
+<div class="panel-card p-4 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-md-8">
+      <h2 class="h6 fw-bold mb-1">How the Estimated ATS Score ({{ "%.1f"|format(analysis.ats_score) }} / 100) Was Calculated</h2>
+      <p class="small text-muted mb-2">{{ analysis.disclaimer }}</p>
+      <div class="small">
+        <strong>Semantic Engine:</strong> {{ analysis.semantic_backend }}
+        &nbsp;|&nbsp;
+        <strong>Base TF-IDF Cosine Similarity:</strong>
+        {{ "%.2f"|format(analysis.tfidf_cosine_score) ~ '%' if analysis.tfidf_cosine_score is not none else 'Unavailable' }}
+      </div>
+    </div>
+    <div class="col-md-4 text-md-end">
+      {% if analysis.unavailable_criteria %}
+        <div class="alert alert-warning py-2 px-3 small mb-0 d-inline-block text-start">
+          <strong>Unavailable Criteria:</strong> {{ analysis.unavailable_criteria | join(', ') }}.
+          Excluded rather than treated as 0; remaining weights normalized.
+        </div>
+      {% else %}
+        <span class="badge bg-success-subtle text-success border px-3 py-2">All 6 scoring criteria evaluated</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-responsive mt-3">
+    <table class="table table-sm table-bordered align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Component</th>
+          <th>Raw Score</th>
+          <th>Configured Weight</th>
+          <th>Normalized Effective Weight</th>
+          <th>Weighted Contribution</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in analysis.score_breakdown %}
+          <tr>
+            <td class="fw-semibold">{{ item.label }}</td>
+            <td>{{ "%.1f"|format(item.score) ~ '%' if item.score is not none else 'Unavailable' }}</td>
+            <td>{{ "%.0f"|format(item.base_weight) }}%</td>
+            <td>{{ "%.1f"|format(item.effective_weight) }}%</td>
+            <td><strong>{{ "%.2f"|format(item.contribution) }} pts</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Keyword-by-Keyword Classification Table -->
+<div class="panel-card overflow-hidden">
+  <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Keyword-by-Keyword Classification</h2>
+    <span class="small text-muted">Distinguishes exact matches from synonym/partial matches &amp; context guards</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Job Keyword / Skill</th>
+          <th>Group</th>
+          <th>Match Status</th>
+          <th>Explanation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in kw.match_details %}
+          <tr>
+            <td class="fw-semibold">{{ d.keyword }}</td>
+            <td><span class="badge bg-light text-dark border text-capitalize">{{ d.category }}</span></td>
+            <td>
+              {% if d.status == 'matched' %}
+                <span class="badge bg-success">Matched</span>
+              {% elif d.status == 'partial' %}
+                <span class="badge text-white" style="background-color:#f97316;">Partially Matched</span>
+              {% else %}
+                <span class="badge bg-danger">Missing</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ d.reason }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-center py-4 text-muted">No keywords evaluated.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

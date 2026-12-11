@@ -192,3 +192,152 @@ def generate_pdf_report(job: dict, ranked_applications: list[dict]) -> bytes:
 
     doc.build(elements)
     return buffer.getvalue()
+
+
+def generate_ats_csv_report(analysis: dict) -> bytes:
+    """Generate a UTF-8 CSV keyword & component breakdown report for an ATS Resume Analysis."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    jd = analysis.get("analyzed_jd") or {}
+    resume = analysis.get("resume_details") or {}
+    kw_match = analysis.get("keyword_match") or {}
+    breakdown = analysis.get("score_breakdown") or []
+
+    writer.writerow(["TalentLens AI — Estimated ATS Compatibility Report"])
+    writer.writerow(["Score Type", analysis.get("score_label", "Estimated ATS Compatibility Score")])
+    writer.writerow(["Estimated ATS Score", f"{float(analysis.get('ats_score', 0)):.2f} / 100"])
+    writer.writerow(["Job Title", jd.get("job_title", "")])
+    writer.writerow(["Company", jd.get("company_name") or "Not specified"])
+    writer.writerow(["Candidate Name", resume.get("candidate_name") or "Not specified"])
+    writer.writerow(["Candidate Email", resume.get("email") or "Not specified"])
+    writer.writerow(["Candidate Phone", resume.get("phone") or "Not specified"])
+    writer.writerow(["Semantic Engine", analysis.get("semantic_backend") or ""])
+    writer.writerow(["Generated At", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+    writer.writerow([])
+
+    writer.writerow(["Component Breakdown", "Raw Score (%)", "Base Weight (%)", "Effective Weight (%)", "Points Contributed"])
+    for item in breakdown:
+        writer.writerow([
+            item.get("label"),
+            f"{item['score']:.2f}" if item.get("score") is not None else "Unavailable",
+            f"{item.get('base_weight', 0):.1f}",
+            f"{item.get('effective_weight', 0):.1f}",
+            f"{item.get('contribution', 0):.2f}",
+        ])
+    writer.writerow([])
+
+    writer.writerow(["Keyword / Skill", "JD Category", "Match Status", "Notes"])
+    for detail in kw_match.get("match_details") or []:
+        writer.writerow([
+            detail.get("keyword", ""),
+            detail.get("category", ""),
+            detail.get("status", ""),
+            detail.get("reason", ""),
+        ])
+
+    return output.getvalue().encode("utf-8-sig")
+
+
+def generate_ats_pdf_report(analysis: dict) -> bytes:
+    """Generate a downloadable PDF report for an ATS Resume Analysis."""
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=0.55 * inch,
+        rightMargin=0.55 * inch,
+        topMargin=0.55 * inch,
+        bottomMargin=0.5 * inch,
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "AtsTitle", parent=styles["Heading1"], fontSize=16, textColor=colors.HexColor("#1e293b"), spaceAfter=6
+    )
+    h2_style = ParagraphStyle(
+        "AtsH2", parent=styles["Heading2"], fontSize=11.5, textColor=colors.HexColor("#4f46e5"), spaceBefore=10, spaceAfter=4
+    )
+    body_style = ParagraphStyle(
+        "AtsBody", parent=styles["Normal"], fontSize=9, leading=12.5, textColor=colors.HexColor("#334155")
+    )
+    small_style = ParagraphStyle(
+        "AtsSmall", parent=styles["Normal"], fontSize=8, leading=11, textColor=colors.HexColor("#64748b")
+    )
+
+    jd = analysis.get("analyzed_jd") or {}
+    resume = analysis.get("resume_details") or {}
+    kw_match = analysis.get("keyword_match") or {}
+    suggestions = analysis.get("suggestions") or {}
+
+    elements = []
+    elements.append(Paragraph("ATS Resume Compatibility Analysis Report", title_style))
+    elements.append(
+        Paragraph(
+            f"<b>Job Title:</b> {jd.get('job_title') or 'Target Role'} &nbsp;|&nbsp; "
+            f"<b>Company:</b> {jd.get('company_name') or 'Not specified'} &nbsp;|&nbsp; "
+            f"<b>Generated:</b> {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}",
+            body_style,
+        )
+    )
+    elements.append(
+        Paragraph(
+            f"<b>Candidate:</b> {resume.get('candidate_name') or 'Not specified'} &nbsp;|&nbsp; "
+            f"<b>Email:</b> {resume.get('email') or 'Not specified'} &nbsp;|&nbsp; "
+            f"<b>Phone:</b> {resume.get('phone') or 'Not specified'}",
+            body_style,
+        )
+    )
+    elements.append(Spacer(1, 8))
+    elements.append(
+        Paragraph(
+            f"<b>Estimated ATS Compatibility Score:</b> <font size='13' color='#4f46e5'><b>{float(analysis.get('ats_score', 0)):.1f} / 100</b></font>",
+            body_style,
+        )
+    )
+    elements.append(Paragraph(analysis.get("disclaimer", ""), small_style))
+
+    # Component scores table
+    elements.append(Paragraph("Component Score Breakdown", h2_style))
+    comp_rows = [["Criterion", "Score", "Base Weight", "Effective Weight", "Contribution"]]
+    for item in analysis.get("score_breakdown") or []:
+        comp_rows.append([
+            item.get("label", ""),
+            f"{item['score']:.1f}%" if item.get("score") is not None else "Unavailable",
+            f"{item.get('base_weight', 0):.0f}%",
+            f"{item.get('effective_weight', 0):.1f}%",
+            f"{item.get('contribution', 0):.2f} pts",
+        ])
+    comp_tbl = Table(comp_rows, colWidths=[2.3 * inch, 1.1 * inch, 1.1 * inch, 1.3 * inch, 1.2 * inch])
+    comp_tbl.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4f46e5")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ])
+    )
+    elements.append(comp_tbl)
+
+    # Keyword summary
+    elements.append(Paragraph("Extracted &amp; Matched Keywords", h2_style))
+    elements.append(Paragraph(f"<b>Job Keywords (Mandatory):</b> {', '.join(jd.get('mandatory_keywords') or []) or 'None'}", body_style))
+    elements.append(Paragraph(f"<b>Matched Keywords:</b> {', '.join(kw_match.get('matched_keywords') or []) or 'None'}", body_style))
+    elements.append(Paragraph(f"<b>Partially Matched (Synonyms/Related):</b> {', '.join(kw_match.get('partially_matched_keywords') or []) or 'None'}", body_style))
+    elements.append(Paragraph(f"<b>Missing Keywords:</b> {', '.join(kw_match.get('missing_keywords') or []) or 'None'}", body_style))
+
+    # Improvement Recommendations
+    elements.append(Paragraph("Actionable Improvement Recommendations", h2_style))
+    for sug in suggestions.get("general_suggestions") or []:
+        elements.append(Paragraph(f"&bull; <b>[{sug.get('priority', 'Info')}] {sug.get('title', '')}:</b> {sug.get('detail', '')}", body_style))
+
+    elements.append(Paragraph("Section-Wise Resume Review", h2_style))
+    for sec in suggestions.get("section_analysis") or []:
+        elements.append(Paragraph(f"&bull; <b>{sec.get('section', '')} ({sec.get('status', '')}):</b> {sec.get('feedback', '')}", body_style))
+
+    doc.build(elements)
+    return buffer.getvalue()

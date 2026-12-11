@@ -1,0 +1,60 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}Job Description Input | ATS Analyzer{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="panel-card p-4 p-md-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Step 1: Enter Job Description</h1>
+          <p class="text-muted small mb-0">Paste the target job description to extract keywords, skills, experience, and responsibilities.</p>
+        </div>
+        {% if sample_jd_text %}
+          <button type="button" id="loadSampleJdBtn" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-magic me-1"></i> Load Sample JD
+          </button>
+        {% endif %}
+      </div>
+
+      <form method="POST" action="{{ url_for('ats.job_input') }}">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Job Title *</label>
+            <input type="text" id="atsJobTitle" name="job_title" class="form-control" value="{{ form_data.get('job_title', '') }}" placeholder="e.g. Python & Machine Learning Engineer" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Company Name <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="text" id="atsCompanyName" name="company_name" class="form-control" value="{{ form_data.get('company_name', '') }}" placeholder="e.g. TalentLens Labs">
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Complete Job Description *</label>
+          <textarea id="atsJobDescription" name="job_description" rows="11" class="form-control" placeholder="Paste the full job description including required skills, preferred skills, responsibilities, experience, and education..." required minlength="30">{{ form_data.get('job_description', '') }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <a href="{{ url_for('ats.home') }}" class="btn btn-outline-secondary">Back</a>
+          <button type="submit" class="btn btn-gradient px-4">
+            Analyze Job Description <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const sampleBtn = document.getElementById("loadSampleJdBtn");
+  if (sampleBtn) {
+    sampleBtn.addEventListener("click", () => {
+      document.getElementById("atsJobTitle").value = "Python & Machine Learning Engineer";
+      document.getElementById("atsCompanyName").value = "TalentLens Labs";
+      document.getElementById("atsJobDescription").value = {{ sample_jd_text | tojson }};
+    });
+  }
+</script>
+{% endblock %}

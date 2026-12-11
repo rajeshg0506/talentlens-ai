@@ -1,8 +1,10 @@
 # AI Resume Screening and Candidate Ranking System
 
-An end-to-end **Machine Learning, Natural Language Processing (NLP), and Full-Stack Flask + MySQL** web application that helps HR recruiters screen multiple resumes (PDF and DOCX) against job descriptions, extract candidate information, calculate transparent matching scores, rank and compare candidates, track hiring pipeline statuses, and export CSV/PDF screening reports.
+An end-to-end **Machine Learning, Natural Language Processing (NLP), and Full-Stack Flask + MySQL** web application featuring both:
+1. **Recruiter Screening & Candidate Ranking Portal** (`/login`, `/dashboard`, `/jobs`, `/results`, `/compare`, `/reports`)
+2. **AI-Powered ATS Resume Analyzer for Job Applicants** (`/ats` — 8-step workflow: Home, Job Description Input, Extracted Keywords Editor, Resume Upload, ATS Analysis, Results Dashboard, Improvement Suggestions + Format Checker, and PDF/CSV Report Download)
 
-> **Human-in-the-Loop Guarantee:** This system provides ML-assisted matching indicators only. It never automatically rejects candidates, never uses protected personal attributes (name, email, phone, photo, age, gender, religion, caste, or nationality) in scoring, and leaves all final hiring decisions to human recruiters.
+> **Human-in-the-Loop Guarantee:** All scores are **estimated** ML/ATS compatibility indicators only—not guaranteed scores from commercial ATS platforms. The system never automatically rejects candidates, never uses protected personal attributes in scoring, and never fabricates missing resume information.
 
 ---
 
@@ -32,18 +34,36 @@ ai_resume_screening/
 ├── models/
 │   └── matching_engine.py
 ├── services/
-│   ├── resume_parser.py
-│   ├── text_preprocessing.py
-│   ├── skill_extractor.py
+│   ├── ats_score_calculator.py
+│   ├── job_description_analyzer.py
+│   ├── keyword_extractor.py
+│   ├── report_generator.py
+│   ├── resume_formatter.py
 │   ├── resume_matcher.py
+│   ├── resume_parser.py
 │   ├── screening_service.py
-│   └── report_generator.py
+│   ├── semantic_matcher.py
+│   ├── skill_extractor.py
+│   ├── skill_matcher.py
+│   ├── text_preprocessing.py
+│   └── text_preprocessor.py
 ├── routes/
+│   ├── ats_routes.py
 │   ├── auth_routes.py
-│   ├── job_routes.py
 │   ├── candidate_routes.py
+│   ├── job_routes.py
 │   └── report_routes.py
 ├── templates/
+│   ├── ats/
+│   │   ├── base_ats.html
+│   │   ├── home.html
+│   │   ├── job_input.html
+│   │   ├── keywords.html
+│   │   ├── upload.html
+│   │   ├── analysis.html
+│   │   ├── results.html
+│   │   ├── suggestions.html
+│   │   └── report.html
 │   ├── base.html
 │   ├── error.html
 │   ├── login.html
@@ -70,6 +90,11 @@ ai_resume_screening/
     ├── test_resume_parser.py
     ├── test_skill_extractor.py
     ├── test_resume_matcher.py
+    ├── test_report_generator.py
+    ├── test_sample_pipeline.py
+    ├── test_templates_and_routes.py
+    ├── test_ats_analyzer.py
+    ├── test_ats_routes.py
     └── test_app_e2e.py
 ```
 
@@ -99,7 +124,14 @@ ai_resume_screening/
      - **Required Skills Matching:** `35%`
      - **Experience Matching:** `15%`
      - **Education Matching:** `10%`
-   - **Unavailable Criterion Handling:** If a criterion (such as experience or education) is missing from the resume or unspecified in the job, it is marked as **Unavailable** rather than treated as `0`. The remaining available weights are normalized so candidates are never unfairly penalized for missing resume sections, and unavailable criteria are clearly flagged in the UI and reports.
+   - **Unavailable Criterion Handling:** If a criterion (such as experience or education) is missing from the resume or unspecified in the job, it is marked as **Unavailable** rather than treated as `0`, and remaining available weights are normalized.
+
+6. **ATS Resume Analyzer Pipeline (`/ats` — `ats_score_calculator.py`)**
+   - **JD Analysis (`job_description_analyzer.py`, `keyword_extractor.py`):** Groups extracted terms into Mandatory, Preferred, Technical Skills, Soft Skills, Education, Experience, Responsibilities, Tools & Technologies, Action Verbs, and Industry Keywords, with an interactive edit/confirm step before upload.
+   - **Keyword & Synonym Matching (`skill_matcher.py`):** Classifies requirements into **Matched** (exact/demonstrated), **Partially Matched** (synonyms like `ML` ↔ `Machine Learning`, `sklearn` ↔ `Scikit-learn`, or phrase overlap), **Related**, and **Missing** (including negation/unrelated-context guards).
+   - **Semantic Similarity (`semantic_matcher.py`):** Uses `SentenceTransformer('all-MiniLM-L6-v2')` when installed and cached locally, or automatically falls back to Scikit-learn Concept-Expanded TF-IDF + Character N-Gram Cosine Similarity.
+   - **Explainable ATS Weights:** Required Keywords (`35%`), Technical Skills (`25%`), Semantic Similarity (`20%`), Experience (`10%`), Education (`5%`), Resume Formatting (`5%`), normalizing available criteria if experience/education data is absent.
+   - **ATS Format Checker (`resume_formatter.py`) & Improvement Engine:** Checks contact info, section headings, readability, tables, and embedded images, and provides honest section-by-section feedback without inventing candidate claims.
 
 ---
 

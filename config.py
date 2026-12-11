@@ -33,6 +33,16 @@ class Config:
         "education": float(os.environ.get("WEIGHT_EDUCATION", "10")),
     }
 
+    # ATS Resume Analyzer default scoring weights (totaling 100)
+    ATS_DEFAULT_WEIGHTS = {
+        "required_keywords": float(os.environ.get("ATS_WEIGHT_KEYWORDS", "35")),
+        "technical_skills": float(os.environ.get("ATS_WEIGHT_SKILLS", "25")),
+        "semantic_similarity": float(os.environ.get("ATS_WEIGHT_SEMANTIC", "20")),
+        "experience": float(os.environ.get("ATS_WEIGHT_EXPERIENCE", "10")),
+        "education": float(os.environ.get("ATS_WEIGHT_EDUCATION", "5")),
+        "formatting": float(os.environ.get("ATS_WEIGHT_FORMATTING", "5")),
+    }
+
     # Valid candidate application statuses
     APPLICATION_STATUSES = [
         "New",

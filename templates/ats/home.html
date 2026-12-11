@@ -1,0 +1,107 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}ATS Resume Analyzer — Home | TalentLens AI{% endblock %}
+
+{% block content %}
+<div class="panel-card p-4 p-md-5 mb-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color: #ffffff;">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 mb-2">
+        NLP &bull; TF-IDF &bull; Semantic Matching &bull; ATS Format Checker
+      </span>
+      <h1 class="h2 fw-bold mb-2">AI-Powered ATS Resume Analyzer</h1>
+      <p class="text-light text-opacity-75 mb-4">
+        Paste any job description, review &amp; refine extracted keywords, upload your PDF or DOCX resume,
+        and get an explainable <strong>Estimated ATS Compatibility Score</strong> with missing keyword alerts,
+        formatting diagnostics, and honest section-by-section improvement guidance.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('ats.job_input') }}" class="btn btn-gradient px-4">
+          <i class="bi bi-play-fill me-1"></i> Start New ATS Analysis
+        </a>
+        {% if active_analysis %}
+          <a href="{{ url_for('ats.results_dashboard') }}" class="btn btn-outline-light px-4">
+            <i class="bi bi-bar-chart me-1"></i> View Latest Results ({{ "%.1f"|format(active_analysis.ats_score) }}%)
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="bg-white bg-opacity-10 rounded-4 p-3 small">
+        <div class="fw-bold text-info mb-2">Scoring Weights (Normalized 0–100)</div>
+        <div class="d-flex justify-content-between mb-1"><span>Required Keyword Matching</span><strong>35%</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span>Technical Skill Matching</span><strong>25%</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span>Semantic Similarity</span><strong>20%</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span>Experience Matching</span><strong>10%</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span>Education Matching</span><strong>5%</strong></div>
+        <div class="d-flex justify-content-between"><span>Resume Formatting</span><strong>5%</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Workflow Steps -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="panel-card p-3 h-100">
+      <div class="fw-bold text-primary small mb-1">STEP 1 &bull; JOB INPUT</div>
+      <h2 class="h6 fw-bold">Analyze Job Description</h2>
+      <p class="small text-muted mb-2">Paste a job posting to extract mandatory, preferred, technical, soft skills &amp; responsibilities.</p>
+      <a href="{{ url_for('ats.job_input') }}" class="small fw-semibold text-decoration-none">Go to Job Input &rarr;</a>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="panel-card p-3 h-100">
+      <div class="fw-bold text-primary small mb-1">STEP 2 &bull; KEYWORDS</div>
+      <h2 class="h6 fw-bold">Confirm Extracted Keywords</h2>
+      <p class="small text-muted mb-2">Review grouped keywords and customize them before comparing your resume.</p>
+      <a href="{{ url_for('ats.extracted_keywords') }}" class="small fw-semibold text-decoration-none">Review Keywords &rarr;</a>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="panel-card p-3 h-100">
+      <div class="fw-bold text-primary small mb-1">STEP 3 &bull; RESUME</div>
+      <h2 class="h6 fw-bold">Upload PDF / DOCX</h2>
+      <p class="small text-muted mb-2">Parse contact info, skills, experience, education, and ATS formatting layout signals.</p>
+      <a href="{{ url_for('ats.upload_resume') }}" class="small fw-semibold text-decoration-none">Upload Resume &rarr;</a>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="panel-card p-3 h-100">
+      <div class="fw-bold text-primary small mb-1">STEP 4 &bull; INSIGHTS</div>
+      <h2 class="h6 fw-bold">Results, Tips &amp; Reports</h2>
+      <p class="small text-muted mb-2">Inspect color-coded matches, section feedback, and download PDF/CSV reports.</p>
+      <a href="{{ url_for('ats.results_dashboard') }}" class="small fw-semibold text-decoration-none">Results Dashboard &rarr;</a>
+    </div>
+  </div>
+</div>
+
+{% if recent_analyses %}
+<div class="panel-card p-4">
+  <h2 class="h6 fw-bold mb-3">Recent ATS Analyses</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Job Title</th>
+          <th>Company</th>
+          <th>Candidate</th>
+          <th>Est. ATS Score</th>
+          <th>Analyzed At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_analyses %}
+          <tr>
+            <td class="fw-semibold">{{ item.job_title }}</td>
+            <td>{{ item.company_name or 'Not specified' }}</td>
+            <td>{{ item.candidate_name or 'Not specified' }}</td>
+            <td><span class="score-pill {% if item.ats_score >= 75 %}score-high{% elif item.ats_score >= 50 %}score-mid{% else %}score-low{% endif %}">{{ "%.1f"|format(item.ats_score) }}%</span></td>
+            <td class="text-muted">{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else '' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

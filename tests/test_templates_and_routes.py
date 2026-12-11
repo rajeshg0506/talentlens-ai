@@ -27,6 +27,16 @@ def test_all_required_routes_registered():
         "reports.reports_page",
         "reports.download_csv",
         "reports.download_pdf",
+        "ats.home",
+        "ats.job_input",
+        "ats.extracted_keywords",
+        "ats.upload_resume",
+        "ats.ats_analysis",
+        "ats.results_dashboard",
+        "ats.improvement_suggestions",
+        "ats.download_report_page",
+        "ats.download_ats_pdf",
+        "ats.download_ats_csv",
         "health",
     }
     assert expected.issubset(endpoints)
@@ -35,11 +45,12 @@ def test_all_required_routes_registered():
 def test_all_templates_compile_cleanly():
     flask_app = create_app()
     template_dir = os.path.join(flask_app.root_path, "templates")
-    for fname in os.listdir(template_dir):
-        if fname.endswith(".html"):
-            # Compiling every template via Jinja environment catches syntax errors
-            tmpl = flask_app.jinja_env.get_template(fname)
-            assert tmpl is not None
+    for root, _, files in os.walk(template_dir):
+        for fname in files:
+            if fname.endswith(".html"):
+                rel = os.path.relpath(os.path.join(root, fname), template_dir).replace("\\", "/")
+                tmpl = flask_app.jinja_env.get_template(rel)
+                assert tmpl is not None
 
 
 def test_unauthenticated_access_redirects_to_login():

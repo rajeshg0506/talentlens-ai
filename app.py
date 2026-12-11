@@ -4,6 +4,7 @@ from flask import Flask, jsonify, render_template, session
 
 from config import Config
 from database.db_connection import check_db_health
+from routes.ats_routes import ats_bp
 from routes.auth_routes import auth_bp
 from routes.candidate_routes import candidates_bp
 from routes.job_routes import jobs_bp
@@ -21,6 +22,7 @@ def create_app(config_object=Config) -> Flask:
     app.register_blueprint(jobs_bp)
     app.register_blueprint(candidates_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(ats_bp)
 
     @app.context_processor
     def inject_globals():

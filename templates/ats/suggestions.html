@@ -1,0 +1,96 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}Improvement Suggestions &amp; Format Check | TalentLens AI{% endblock %}
+
+{% block content %}
+{% set sug = analysis.suggestions %}
+{% set fmt = analysis.format_report %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Resume Improvement Suggestions &amp; Format Check</h1>
+    <p class="text-muted small mb-0">{{ sug.integrity_notice }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('ats.results_dashboard') }}" class="btn btn-outline-secondary btn-sm">Results Dashboard</a>
+    <a href="{{ url_for('ats.download_report_page') }}" class="btn btn-gradient btn-sm">Download Report</a>
+  </div>
+</div>
+
+<!-- Prioritized Actionable Recommendations -->
+<div class="panel-card p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3"><i class="bi bi-lightbulb-fill text-warning me-1"></i> Prioritized Recommendations</h2>
+  {% if sug.general_suggestions %}
+    <div class="list-group list-group-flush">
+      {% for item in sug.general_suggestions %}
+        <div class="list-group-item px-0">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge {% if item.priority == 'High' %}bg-danger{% elif item.priority == 'Medium' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+              {{ item.priority }} Priority
+            </span>
+            <strong class="small">{{ item.title }}</strong>
+          </div>
+          <p class="small text-muted mb-0">{{ item.detail }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="small text-success mb-0">Great alignment! No critical gaps were flagged.</p>
+  {% endif %}
+</div>
+
+<!-- Section-wise Analysis -->
+<div class="panel-card p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3"><i class="bi bi-list-check text-primary me-1"></i> Section-Wise Analysis</h2>
+  <div class="row g-3">
+    {% for sec in sug.section_analysis %}
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ sec.section }}</strong>
+            <span class="badge {% if sec.status == 'Good' %}bg-success{% elif sec.status == 'Needs Improvement' %}bg-warning text-dark{% elif sec.status == 'Missing' %}bg-danger{% else %}bg-secondary{% endif %}">
+              {{ sec.status }}
+            </span>
+          </div>
+          <p class="small text-muted mb-0">{{ sec.feedback }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ATS Format Checker -->
+<div class="panel-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-layout-text-window text-primary me-1"></i> ATS Resume Format Checker</h2>
+    <span class="badge bg-primary fs-6">Formatting Score: {{ "%.1f"|format(fmt.formatting_score) }}%</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Format Check</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for chk in fmt.checks %}
+          <tr>
+            <td class="fw-semibold">{{ chk.check }}</td>
+            <td>
+              {% if chk.status == 'pass' %}
+                <span class="badge bg-success">Pass</span>
+              {% elif chk.status == 'warning' %}
+                <span class="badge bg-warning text-dark">Warning</span>
+              {% else %}
+                <span class="badge bg-danger">Fail</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ chk.detail }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -11,7 +11,8 @@ import docx
 import pymupdf
 from werkzeug.utils import secure_filename
 
-from services.skill_extractor import extract_skills
+from services.skill_extractor import extract_skills, extract_skills_with_match_type
+from services.text_preprocessor import split_sections_with_headings
 
 EMAIL_REGEX = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 PHONE_REGEX = re.compile(
@@ -468,7 +469,37 @@ def extract_section_items(sections: dict[str, list[str]], key: str, max_items: i
     return items
 
 
-def extract_resume_details(raw_text: str) -> dict:
+def inspect_document_structure(file_bytes: bytes, ext: str) -> dict:
+    """Inspect physical layout signals (pages, images, tables) for ATS formatting checks."""
+    meta = {"ext": ext, "page_count": 1, "image_count": 0, "table_count": 0}
+    if not file_bytes:
+        return meta
+    try:
+        if ext == "pdf":
+            with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:
+                meta["page_count"] = doc.page_count
+                img_count = 0
+                tbl_count = 0
+                for page in doc:
+                    img_count += len(page.get_images(full=True))
+                    try:
+                        tables = page.find_tables()
+                        tbl_count += len(tables.tables) if tables else 0
+                    except Exception:
+                        pass
+                meta["image_count"] = img_count
+                meta["table_count"] = tbl_count
+        elif ext == "docx":
+            document = docx.Document(io.BytesIO(file_bytes))
+            meta["table_count"] = len(document.tables)
+            meta["image_count"] = len(document.inline_shapes)
+            meta["paragraph_count"] = len(document.paragraphs)
+    except Exception:
+        pass
+    return meta
+
+
+def extract_resume_details(raw_text: str, format_metadata: dict = None) -> dict:
     """
     Extract all structured candidate fields from resume text.
     Missing fields are returned as None or [] rather than invented.
@@ -480,30 +511,54 @@ def extract_resume_details(raw_text: str) -> dict:
             "email": None,
             "phone": None,
             "technical_skills": [],
+            "soft_skills": [],
+            "technical_tools": [],
+            "skill_match_details": {"exact": [], "synonym": [], "negated": []},
+            "summary_text": None,
             "education": None,
             "education_level": None,
             "education_level_name": None,
             "experience_years": None,
+            "experience_entries": [],
             "previous_companies": [],
             "certifications": [],
             "projects": [],
+            "sections": {},
+            "raw_headings": [],
+            "format_metadata": format_metadata or {},
             "resume_text": "",
         }
 
-    sections = _split_sections(text)
+    parsed_struct = split_sections_with_headings(text)
+    sections = parsed_struct["sections"]
     edu_info = extract_education(text, sections=sections)
+    skill_info = extract_skills_with_match_type(text)
+    summary_lines = sections.get("summary", [])
+    exp_lines = sections.get("experience", [])
 
     return {
         "candidate_name": extract_candidate_name(text),
         "email": extract_email(text),
         "phone": extract_phone(text),
-        "technical_skills": extract_skills(text),
+        "technical_skills": skill_info["exact"] + skill_info["synonym"],
+        "soft_skills": skill_info["soft_skills"],
+        "technical_tools": skill_info["tools"],
+        "skill_match_details": {
+            "exact": skill_info["exact"],
+            "synonym": skill_info["synonym"],
+            "negated": skill_info["negated"],
+        },
+        "summary_text": " ".join(summary_lines).strip() if summary_lines else None,
         "education": edu_info["summary"],
         "education_level": edu_info["level"],
         "education_level_name": edu_info["level_name"],
         "experience_years": extract_experience_years(text, sections=sections),
+        "experience_entries": exp_lines[:15],
         "previous_companies": extract_previous_companies(text, sections=sections),
         "certifications": extract_section_items(sections, "certifications"),
         "projects": extract_section_items(sections, "projects"),
+        "sections": sections,
+        "raw_headings": parsed_struct["raw_headings"],
+        "format_metadata": format_metadata or {},
         "resume_text": text,
     }

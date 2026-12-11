@@ -1,0 +1,181 @@
+{% extends "ats/base_ats.html" %}
+{% block title %}ATS Results Dashboard | TalentLens AI{% endblock %}
+
+{% block content %}
+{% set jd = analysis.analyzed_jd %}
+{% set resume = analysis.resume_details %}
+{% set kw = analysis.keyword_match %}
+{% set comp = analysis.component_scores %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">ATS Results Dashboard</h1>
+    <p class="text-muted small mb-0">
+      <strong>{{ jd.job_title }}</strong>{% if jd.company_name %} &mdash; {{ jd.company_name }}{% endif %}
+      &bull; Candidate: <strong>{{ resume.candidate_name or 'Name Not Specified' }}</strong>
+      {% if resume.email %}({{ resume.email }}){% endif %}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('ats.ats_analysis') }}" class="btn btn-outline-primary btn-sm">Detailed Breakdown</a>
+    <a href="{{ url_for('ats.improvement_suggestions') }}" class="btn btn-gradient btn-sm">Improvement Tips</a>
+    <a href="{{ url_for('ats.download_report_page') }}" class="btn btn-outline-success btn-sm">Download Report</a>
+  </div>
+</div>
+
+<!-- Top Score & Stats Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="panel-card p-4 h-100 text-center">
+      <div class="small fw-semibold text-muted text-uppercase mb-1">Estimated ATS Compatibility Score</div>
+      <div class="display-4 fw-bold {% if analysis.ats_score >= 75 %}text-success{% elif analysis.ats_score >= 50 %}text-warning{% else %}text-danger{% endif %}">
+        {{ "%.1f"|format(analysis.ats_score) }}<span class="fs-5 text-muted"> / 100</span>
+      </div>
+      <div class="progress my-2" style="height: 10px;">
+        <div class="progress-bar {% if analysis.ats_score >= 75 %}bg-success{% elif analysis.ats_score >= 50 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ analysis.ats_score }}%;"></div>
+      </div>
+      <small class="text-muted d-block" style="font-size:0.74rem;">Estimated compatibility indicator — not a guaranteed commercial ATS score.</small>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="row g-3 h-100">
+      <div class="col-sm-4">
+        <div class="stat-card h-100">
+          <div class="small text-muted fw-medium">Matched Keywords</div>
+          <div class="fs-2 fw-bold text-success mt-1">{{ kw.matched_keywords|length }}</div>
+          <small class="text-muted">Exact / demonstrated</small>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="stat-card h-100">
+          <div class="small text-muted fw-medium">Partial Matches</div>
+          <div class="fs-2 fw-bold mt-1" style="color:#ea580c;">{{ kw.partially_matched_keywords|length }}</div>
+          <small class="text-muted">Synonyms / partial overlap</small>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="stat-card h-100">
+          <div class="small text-muted fw-medium">Missing Keywords</div>
+          <div class="fs-2 fw-bold text-danger mt-1">{{ kw.missing_keywords|length }}</div>
+          <small class="text-muted">Not detected in resume</small>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="panel-card p-3 small d-flex flex-wrap justify-content-between gap-2">
+          <span><strong>Extracted Contact:</strong> {{ resume.candidate_name or 'N/A' }} | {{ resume.email or 'N/A' }} | {{ resume.phone or 'N/A' }}</span>
+          <span><strong>Parsed Exp:</strong> {{ "%.1f"|format(resume.experience_years) ~ ' yrs' if resume.experience_years is not none else 'Unavailable' }} &bull; <strong>Education:</strong> {{ resume.education_level_name or 'Unavailable' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Component Progress Bars & Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Component Scores</h2>
+      {% for item in analysis.score_breakdown %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ item.label }} <span class="text-muted">({{ "%.0f"|format(item.base_weight) }}% weight)</span></span>
+            <strong>{{ "%.1f"|format(item.score) ~ '%' if item.score is not none else 'Unavailable' }}</strong>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-primary" style="width: {{ item.score if item.score is not none else 0 }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Keyword Classification Overview</h2>
+      <div style="height: 250px;">
+        <canvas id="atsKeywordChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Color-Coded Keyword Badges (Green = Matched, Red = Missing, Orange = Partial) -->
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="panel-card p-4 h-100 border-top border-4 border-success">
+      <h3 class="h6 fw-bold text-success mb-3">
+        <i class="bi bi-check-circle-fill me-1"></i> Matched Keywords ({{ kw.matched_keywords|length }})
+      </h3>
+      {% for k in kw.matched_keywords %}
+        <span class="skill-badge skill-matched">{{ k }}</span>
+      {% else %}
+        <p class="small text-muted mb-0">No exact keyword matches detected.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel-card p-4 h-100 border-top border-4" style="border-top-color:#f97316 !important;">
+      <h3 class="h6 fw-bold mb-3" style="color:#ea580c;">
+        <i class="bi bi-exclamation-circle-fill me-1"></i> Partially Matched ({{ kw.partially_matched_keywords|length }})
+      </h3>
+      {% for k in kw.partially_matched_keywords %}
+        <span class="skill-badge" style="background:#ffedd5;color:#9a3412;border:1px solid #fed7aa;">{{ k }}</span>
+      {% else %}
+        <p class="small text-muted mb-0">No partial/synonym matches detected.</p>
+      {% endfor %}
+      {% if kw.related_keywords %}
+        <hr>
+        <div class="small fw-semibold text-primary mb-1">Related Skills Detected:</div>
+        {% for rk in kw.related_keywords %}
+          <span class="skill-badge skill-neutral">{{ rk }}</span>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel-card p-4 h-100 border-top border-4 border-danger">
+      <h3 class="h6 fw-bold text-danger mb-3">
+        <i class="bi bi-x-circle-fill me-1"></i> Missing Keywords ({{ kw.missing_keywords|length }})
+      </h3>
+      {% for k in kw.missing_keywords %}
+        <span class="skill-badge skill-missing">{{ k }}</span>
+      {% else %}
+        <p class="small text-success mb-0">All target keywords matched!</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ctx = document.getElementById("atsKeywordChart");
+  if (ctx && typeof Chart !== "undefined") {
+    new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: ["Matched", "Partially Matched", "Missing"],
+        datasets: [{
+          data: [
+            {{ analysis.keyword_match.matched_keywords | length }},
+            {{ analysis.keyword_match.partially_matched_keywords | length }},
+            {{ analysis.keyword_match.missing_keywords | length }}
+          ],
+          backgroundColor: ["#16a34a", "#f97316", "#dc2626"],
+          borderColor: "#ffffff",
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "60%",
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  }
+</script>
+{% endblock %}
